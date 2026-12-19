@@ -1,17 +1,20 @@
 import { Link } from "expo-router";
+import { useEffect, useState } from "react";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { DEMO_GAMES, GameDeal } from "@/data/games";
+import { GameDeal } from "@/data/games";
 import {
   bestOffer,
   formatPrice,
   isTargetPriceReached,
 } from "@/domain/gameDeals";
+import { fetchSteamGame } from "@/services/steam";
 import { useDealsState } from "@/state/DealsState";
 import { Eyebrow, Screen, SectionTitle } from "@/ui/components";
 import { COLORS } from "@/ui/theme";
@@ -34,14 +37,27 @@ function SavedCard({
       <Link href={{ pathname: "/game/[id]", params: { id: game.id } }} asChild>
         <Pressable accessibilityRole="button" style={styles.savedMain}>
           <View style={[styles.gameMark, { backgroundColor: game.accent }]}>
-            <Text style={styles.gameGlyph}>{game.artwork}</Text>
+            {game.imageUrl ? (
+              <Image
+                accessibilityLabel={`Illustration de ${game.title}`}
+                resizeMode="cover"
+                source={{ uri: game.imageUrl }}
+                style={styles.gameImage}
+              />
+            ) : (
+              <Text style={styles.gameGlyph}>{game.artwork}</Text>
+            )}
           </View>
           <View style={styles.savedInfo}>
             <Text numberOfLines={1} style={styles.gameTitle}>
               {game.title}
             </Text>
             <Text style={styles.offerLine}>
-              Dès {formatPrice(offer.price)} · {offer.store}
+              {offer
+                ? `${formatPrice(offer.price, offer.currency)} · ${offer.store}`
+                : game.isFree
+                  ? "Gratuit · Steam"
+                  : "Prix indisponible sur Steam"}
             </Text>
             {targetPrice !== undefined ? (
               <View
@@ -56,9 +72,9 @@ function SavedCard({
                     targetReached && styles.targetReachedText,
                   ]}
                 >
-                  {targetReached ? "SEUIL ATTEINT · DÉMO" : "PRIX CIBLE"}
+                  {targetReached ? "SEUIL ATTEINT · STEAM" : "PRIX CIBLE"}
                   {" · "}
-                  {formatPrice(targetPrice)}
+                  {formatPrice(targetPrice, offer?.currency ?? "EUR")}
                 </Text>
               </View>
             ) : (
@@ -70,7 +86,7 @@ function SavedCard({
       </Link>
       <View style={styles.savedFooter}>
         <Text style={styles.demoNote}>
-          Comparaison illustrative, pas de suivi en direct
+          Prix chargé depuis Steam France
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -87,9 +103,40 @@ function SavedCard({
 
 export default function WatchlistScreen() {
   const { state, hydrated, toggleSaved } = useDealsState();
-  const savedGames = DEMO_GAMES.filter((game) =>
-    state.savedGameIds.includes(game.id),
-  );
+  const [savedGames, setSavedGames] = useState<GameDeal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      Promise.all(state.savedGameIds.map((id) => fetchSteamGame(id)))
+        .then((games) => {
+          if (active) {
+            setSavedGames(games.filter((game): game is GameDeal => game !== null));
+          }
+        })
+        .catch((cause: unknown) => {
+          if (active) {
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "Impossible de charger les prix des favoris.",
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [hydrated, state.savedGameIds]);
 
   return (
     <Screen>
@@ -109,22 +156,27 @@ export default function WatchlistScreen() {
           </View>
           <View style={styles.summaryCopy}>
             <Text style={styles.summaryTitle}>
-              {state.savedGameIds.length} jeu
-              {state.savedGameIds.length === 1 ? "" : "x"} sauvegardé
-              {state.savedGameIds.length === 1 ? "" : "s"}
+              {savedGames.length} jeu
+              {savedGames.length === 1 ? "" : "x"} sauvegardé
+              {savedGames.length === 1 ? "" : "s"}
             </Text>
             <Text style={styles.summaryCaption}>
-              Tes favoris restent sur cet appareil.
+              Tes favoris restent sur cet appareil; prix Steam France.
             </Text>
           </View>
         </View>
 
         <View style={styles.listHeading}>
-          <SectionTitle title="À surveiller" trailing="Données démo" />
+          <SectionTitle title="À surveiller" trailing="Steam France" />
         </View>
 
-        {!hydrated ? (
-          <Text style={styles.loading}>Chargement de ta liste…</Text>
+        {!hydrated || loading ? (
+          <Text style={styles.loading}>Chargement des prix actuels…</Text>
+        ) : error ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>Steam est momentanément indisponible</Text>
+            <Text style={styles.emptyText}>{error}</Text>
+          </View>
         ) : savedGames.length ? (
           savedGames.map((game) => (
             <SavedCard
@@ -155,8 +207,8 @@ export default function WatchlistScreen() {
 
         <View style={styles.footnote}>
           <Text style={styles.footnoteText}>
-            Les seuils sont conservés localement. Les prix de cette démo ne
-            déclenchent pas de notifications et ne reflètent pas les boutiques.
+            Les seuils sont conservés localement et comparés au dernier prix
+            Steam chargé. Les notifications ne sont pas activées.
           </Text>
         </View>
       </ScrollView>
@@ -238,6 +290,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  gameImage: {
+    ...StyleSheet.absoluteFill,
+    width: "100%",
+    height: "100%",
   },
   gameGlyph: {
     color: "#FFFFFF",

@@ -15,7 +15,7 @@ export async function loadDealsState(): Promise<SavedDealsState | null> {
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new Error("Les données locales sont illisibles. Réinstallez la démo pour repartir à zéro.");
+    throw new Error("Les données locales sont illisibles. Effacez le stockage local pour repartir à zéro.");
   }
   if (!isStoredDealsState(value)) {
     throw new Error("Les données locales ne sont pas reconnues par cette version.");

@@ -1,6 +1,7 @@
 import { Link } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,19 +9,17 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { DEMO_GAMES, GENRES, PLATFORMS, GameDeal } from "@/data/games";
+import { GameDeal } from "@/data/games";
 import {
   bestOffer,
   discountPercent,
   filterGames,
   formatPrice,
 } from "@/domain/gameDeals";
+import { fetchFeaturedDeals, searchSteamGames } from "@/services/steam";
 import { useDealsState } from "@/state/DealsState";
-import { Chip, Eyebrow, Screen, SectionTitle } from "@/ui/components";
+import { Eyebrow, Screen, SectionTitle } from "@/ui/components";
 import { COLORS } from "@/ui/theme";
-
-const PLATFORM_FILTERS = ["Toutes", ...PLATFORMS];
-const GENRE_FILTERS = ["Tous", ...GENRES];
 
 function DealCard({
   game,
@@ -42,11 +41,22 @@ function DealCard({
       >
         <Pressable accessibilityRole="button" style={styles.cardMain}>
           <View style={[styles.artwork, { backgroundColor: game.accent }]}>
-            <Text style={styles.artworkGlyph}>{game.artwork}</Text>
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountText}>-{discount}%</Text>
-            </View>
-            <Text style={styles.demoStamp}>DÉMO</Text>
+            {game.imageUrl ? (
+              <Image
+                accessibilityLabel={`Illustration de ${game.title}`}
+                resizeMode="cover"
+                source={{ uri: game.imageUrl }}
+                style={styles.artworkImage}
+              />
+            ) : (
+              <Text style={styles.artworkGlyph}>{game.artwork}</Text>
+            )}
+            {offer && discount > 0 ? (
+              <View style={styles.discountBadge}>
+                <Text style={styles.discountText}>-{discount}%</Text>
+              </View>
+            ) : null}
+            <Text style={styles.liveStamp}>STEAM</Text>
           </View>
           <View style={styles.cardInfo}>
             <View style={styles.titleRow}>
@@ -55,16 +65,24 @@ function DealCard({
               </Text>
               <Text style={styles.genre}>{game.genre}</Text>
             </View>
-            <Text style={styles.storeLine}>
-              Dès {offer.store} · {offer.platform}
-            </Text>
+            <Text style={styles.storeLine}>Steam · PC · France</Text>
             <View style={styles.priceRow}>
-              <Text style={styles.currentPrice}>{formatPrice(offer.price)}</Text>
-              <Text style={styles.regularPrice}>
-                {formatPrice(offer.regularPrice)}
-              </Text>
+              {offer ? (
+                <>
+                  <Text style={styles.currentPrice}>
+                    {formatPrice(offer.price, offer.currency)}
+                  </Text>
+                  {offer.regularPrice > offer.price ? (
+                    <Text style={styles.regularPrice}>
+                      {formatPrice(offer.regularPrice, offer.currency)}
+                    </Text>
+                  ) : null}
+                </>
+              ) : (
+                <Text style={styles.storeLine}>Prix non disponible</Text>
+              )}
             </View>
-            <Text style={styles.cardLink}>Comparer les offres  ›</Text>
+            <Text style={styles.cardLink}>Voir sur Steam  ›</Text>
           </View>
         </Pressable>
       </Link>
@@ -85,25 +103,62 @@ function DealCard({
 }
 
 export default function DealsScreen() {
-  const {
-    state,
-    hydrated,
-    toggleSaved,
-    setPlatformFilter,
-    setGenreFilter,
-  } = useDealsState();
+  const { state, toggleSaved } = useDealsState();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"discount" | "price">("discount");
+  const [games, setGames] = useState<GameDeal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
-  const games = useMemo(
-    () =>
-      filterGames(DEMO_GAMES, {
-        query,
-        platform: state.platformFilter,
-        genre: state.genreFilter,
+  useEffect(() => {
+    let active = true;
+    const search = query.trim();
+    if (search.length === 1) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      const request = search ? searchSteamGames(search) : fetchFeaturedDeals();
+      request
+        .then((result) => {
+          if (active) setGames(result);
+        })
+        .catch((cause: unknown) => {
+          if (active) {
+            setGames([]);
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "Impossible de charger les offres Steam.",
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, search ? 400 : 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, retry]);
+
+  const visibleGames = useMemo(
+    () => (query.trim().length === 1 ? [] : (
+      filterGames(games, {
+        query: "",
+        platform: "Toutes",
+        genre: "Tous",
         sort,
-      }),
-    [query, sort, state.genreFilter, state.platformFilter],
+      })
+    )),
+    [games, query, sort],
   );
 
   return (
@@ -120,29 +175,31 @@ export default function DealsScreen() {
           <View style={styles.brandCopy}>
             <Text style={styles.brandName}>AG</Text>
             <Text style={styles.brandSubtitle}>
-              Alertes Gaming · Le jeu au meilleur prix
+              Alertes Gaming · Prix Steam France
             </Text>
           </View>
-          <View style={styles.demoBadge}>
-            <View style={styles.demoDot} />
-            <Text style={styles.demoBadgeText}>DÉMO</Text>
+          <View style={styles.liveBadge}>
+            <View style={styles.liveDot} />
+            <Text style={styles.liveBadgeText}>EN DIRECT</Text>
           </View>
         </View>
 
         <View style={styles.hero}>
-          <Eyebrow>LE BON JEU, AU BON PRIX</Eyebrow>
+          <Eyebrow>LES OFFRES RÉELLES · STEAM FRANCE</Eyebrow>
           <Text style={styles.heroTitle}>
-            Tes prochains{"\n"}jeux, moins chers.
+            Les promos{"\n"}du moment.
           </Text>
           <Text style={styles.heroText}>
-            Compare les offres et garde un œil sur les jeux qui te tentent.
+            Les prix affichés viennent de la boutique Steam française et peuvent
+            changer à tout moment.
           </Text>
         </View>
 
-        <View style={styles.demoNotice}>
+        <View style={styles.liveNotice}>
           <Text style={styles.noticeIcon}>ⓘ</Text>
           <Text style={styles.noticeText}>
-            Catalogue de démonstration : tarifs fictifs, aucune offre en temps réel.
+            Source active : Steam France · EUR. Les autres boutiques et consoles
+            ne sont pas encore couvertes.
           </Text>
         </View>
 
@@ -151,7 +208,7 @@ export default function DealsScreen() {
           <TextInput
             accessibilityLabel="Rechercher un jeu"
             onChangeText={setQuery}
-            placeholder="Rechercher un jeu ou un genre"
+            placeholder="Rechercher un jeu Steam"
             placeholderTextColor={COLORS.muted}
             returnKeyType="search"
             style={styles.searchInput}
@@ -164,40 +221,10 @@ export default function DealsScreen() {
           ) : null}
         </View>
 
-        <View style={styles.filterBlock}>
-          <Text style={styles.filterLabel}>Plateforme</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {PLATFORM_FILTERS.map((platform) => (
-              <Chip
-                key={platform}
-                onPress={() => setPlatformFilter(platform)}
-                selected={state.platformFilter === platform}
-              >
-                {platform}
-              </Chip>
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.filterBlock}>
-          <Text style={styles.filterLabel}>Genre</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {GENRE_FILTERS.map((genre) => (
-              <Chip
-                key={genre}
-                onPress={() => setGenreFilter(genre)}
-                selected={state.genreFilter === genre}
-              >
-                {genre}
-              </Chip>
-            ))}
-          </ScrollView>
-        </View>
-
         <View style={styles.dealsHeader}>
           <SectionTitle
-            title="À saisir"
-            trailing={`${games.length} jeu${games.length === 1 ? "" : "x"}`}
+            title={query.trim() ? "Résultats Steam" : "Offres en cours"}
+            trailing={`${visibleGames.length} jeu${visibleGames.length === 1 ? "" : "x"}`}
           />
           <Pressable
             accessibilityRole="button"
@@ -210,10 +237,29 @@ export default function DealsScreen() {
           </Pressable>
         </View>
 
-        {!hydrated ? (
-          <Text style={styles.loadingText}>Chargement de ta liste…</Text>
-        ) : games.length ? (
-          games.map((game) => (
+        {query.trim().length === 1 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Continue ta recherche</Text>
+            <Text style={styles.emptyText}>
+              Saisis au moins deux caractères pour chercher dans Steam.
+            </Text>
+          </View>
+        ) : loading ? (
+          <Text style={styles.loadingText}>Chargement des prix Steam…</Text>
+        ) : error ? (
+          <View style={styles.errorState}>
+            <Text style={styles.emptyTitle}>Steam est momentanément indisponible</Text>
+            <Text style={styles.emptyText}>{error}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setRetry((current) => current + 1)}
+              style={styles.retryButton}
+            >
+              <Text style={styles.retryText}>Réessayer</Text>
+            </Pressable>
+          </View>
+        ) : visibleGames.length ? (
+          visibleGames.map((game) => (
             <DealCard
               key={game.id}
               game={game}
@@ -224,16 +270,21 @@ export default function DealsScreen() {
         ) : (
           <View style={styles.emptyState}>
             <Text style={styles.emptyGlyph}>⌕</Text>
-            <Text style={styles.emptyTitle}>Aucun jeu trouvé</Text>
+            <Text style={styles.emptyTitle}>
+              {query.trim() ? "Aucun résultat Steam" : "Aucune offre en cours"}
+            </Text>
             <Text style={styles.emptyText}>
-              Essaie un autre mot-clé ou enlève un filtre.
+              {query.trim()
+                ? "Essaie un autre nom de jeu."
+                : "Reviens plus tard ou recherche un jeu précis."}
             </Text>
           </View>
         )}
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            Les boutiques et prix affichés servent uniquement à illustrer l’expérience.
+            Tarifs récupérés auprès de Steam France. Seul Steam est connecté pour
+            le moment; aucun historique de prix n’est inventé.
           </Text>
         </View>
       </ScrollView>
@@ -281,25 +332,25 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
-  demoBadge: {
+  liveBadge: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#66532E",
-    backgroundColor: "#292419",
+    borderColor: "#245A4B",
+    backgroundColor: "#17382F",
     borderRadius: 20,
     paddingVertical: 7,
     paddingHorizontal: 10,
   },
-  demoDot: {
+  liveDot: {
     height: 6,
     width: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.gold,
+    backgroundColor: COLORS.green,
     marginRight: 6,
   },
-  demoBadgeText: {
-    color: COLORS.gold,
+  liveBadgeText: {
+    color: COLORS.green,
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.6,
@@ -322,12 +373,12 @@ const styles = StyleSheet.create({
     maxWidth: 310,
     marginTop: 10,
   },
-  demoNotice: {
+  liveNotice: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 12,
-    backgroundColor: "#292419",
-    borderColor: "#66532E",
+    backgroundColor: "#172A2A",
+    borderColor: "#245A4B",
     borderWidth: 1,
     padding: 11,
     marginBottom: 18,
@@ -339,7 +390,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    color: "#E8D6AB",
+    color: "#C9E9DF",
     fontSize: 11,
     lineHeight: 16,
   },
@@ -420,6 +471,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  artworkImage: {
+    ...StyleSheet.absoluteFill,
+    width: "100%",
+    height: "100%",
+  },
   artworkGlyph: {
     color: "#FFFFFF",
     fontSize: 58,
@@ -440,7 +496,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "900",
   },
-  demoStamp: {
+  liveStamp: {
     position: "absolute",
     right: 7,
     bottom: 8,
@@ -448,7 +504,7 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontWeight: "900",
     letterSpacing: 1,
-    opacity: 0.8,
+    opacity: 0.9,
   },
   cardInfo: {
     flex: 1,
@@ -530,6 +586,27 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+  errorState: {
+    alignItems: "center",
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  retryButton: {
+    marginTop: 16,
+    borderRadius: 10,
+    backgroundColor: COLORS.purple,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  retryText: {
+    color: "#160F2E",
+    fontSize: 12,
+    fontWeight: "900",
   },
   emptyGlyph: {
     color: COLORS.purple,

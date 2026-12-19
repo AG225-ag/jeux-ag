@@ -1,34 +1,48 @@
-import { NativeTabs } from "expo-router/native-tabs";
+import { Tabs } from "expo-router";
+import { Text } from "react-native";
 import { COLORS } from "@/ui/theme";
 
 export default function TabsLayout() {
   return (
-    <NativeTabs
-      backgroundColor={COLORS.surface}
-      tintColor={COLORS.purple}
-      labelStyle={{ color: COLORS.muted }}
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.purple,
+        tabBarInactiveTintColor: COLORS.muted,
+        tabBarStyle: {
+          backgroundColor: COLORS.surface,
+          borderTopColor: COLORS.border,
+        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
+      }}
     >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Promos</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: "tag", selected: "tag.fill" }}
-          md="sell"
-        />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="watchlist">
-        <NativeTabs.Trigger.Label>Ma liste</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: "heart", selected: "heart.fill" }}
-          md="favorite"
-        />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="plus">
-        <NativeTabs.Trigger.Label>AG+</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: "sparkles", selected: "sparkles" }}
-          md="auto_awesome"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Promos",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 18 }}>⌑</Text>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="watchlist"
+        options={{
+          title: "Ma liste",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 18 }}>♡</Text>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="plus"
+        options={{
+          title: "Sources",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 18 }}>ⓘ</Text>
+          ),
+        }}
+      />
+    </Tabs>
   );
 }

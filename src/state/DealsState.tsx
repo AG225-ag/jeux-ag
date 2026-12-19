@@ -44,7 +44,17 @@ export function DealsStateProvider({ children }: PropsWithChildren) {
     loadDealsState()
       .then((saved) => {
         if (!active) return;
-        if (saved) setState(saved);
+        if (saved) {
+          const liveIds = saved.savedGameIds.filter((id) => /^\d{1,12}$/.test(id));
+          const liveIdSet = new Set(liveIds);
+          setState({
+            ...saved,
+            savedGameIds: liveIds,
+            priceAlerts: saved.priceAlerts.filter((alert) =>
+              liveIdSet.has(alert.gameId),
+            ),
+          });
+        }
         setCanPersist(true);
       })
       .catch((error: unknown) => {

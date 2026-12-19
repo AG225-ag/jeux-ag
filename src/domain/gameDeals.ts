@@ -30,8 +30,13 @@ export function discountPercent(game: GameDeal): number {
   return Math.round((1 - best.price / best.regularPrice) * 100);
 }
 
-export function formatPrice(price: number): string {
-  return `${price.toFixed(2).replace(".", ",")} €`;
+export function formatPrice(price: number, currency = "EUR"): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
 }
 
 export function filterGames(
@@ -56,11 +61,13 @@ export function filterGames(
       const matchesGenre = options.genre === "Tous" || game.genre === options.genre;
       return matchesQuery && matchesPlatform && matchesGenre;
     })
-    .sort((a, b) =>
-      options.sort === "price"
-        ? bestOffer(a).price - bestOffer(b).price
-        : discountPercent(b) - discountPercent(a),
-    );
+    .sort((a, b) => {
+      if (options.sort === "price") {
+        return (bestOffer(a)?.price ?? Number.POSITIVE_INFINITY) -
+          (bestOffer(b)?.price ?? Number.POSITIVE_INFINITY);
+      }
+      return discountPercent(b) - discountPercent(a);
+    });
 }
 
 export function toggleSavedGame(
@@ -109,7 +116,8 @@ export function isTargetPriceReached(
   game: GameDeal,
   targetPrice: number,
 ): boolean {
-  return bestOffer(game).price <= targetPrice;
+  const offer = bestOffer(game);
+  return offer !== undefined && offer.price <= targetPrice;
 }
 
 export function isStoredDealsState(value: unknown): value is SavedDealsState {

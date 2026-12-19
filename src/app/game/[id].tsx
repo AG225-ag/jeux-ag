@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,19 +10,56 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { DEMO_GAMES } from "@/data/games";
+import { GameDeal } from "@/data/games";
 import {
   bestOffer,
   discountPercent,
   formatPrice,
 } from "@/domain/gameDeals";
+import { fetchSteamGame } from "@/services/steam";
 import { useDealsState } from "@/state/DealsState";
 import { Eyebrow, Screen } from "@/ui/components";
 import { COLORS } from "@/ui/theme";
 
 export default function GameDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const game = DEMO_GAMES.find((item) => item.id === id);
+  const [game, setGame] = useState<GameDeal | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setLoadError(null);
+      fetchSteamGame(id)
+        .then((result) => {
+          if (!active) return;
+          if (result) {
+            setGame(result);
+          } else {
+            setGame(null);
+            setLoadError("Ce résultat Steam n’est pas une fiche de jeu disponible.");
+          }
+        })
+        .catch((cause: unknown) => {
+          if (!active) return;
+          setGame(null);
+          setLoadError(
+            cause instanceof Error
+              ? cause.message
+              : "Impossible de charger la fiche Steam.",
+          );
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [id]);
   const {
     state,
     hydrated,
@@ -46,7 +85,12 @@ export default function GameDetailsScreen() {
     return (
       <Screen>
         <View style={styles.notFound}>
-          <Text style={styles.notFoundTitle}>Jeu introuvable</Text>
+          <Text style={styles.notFoundTitle}>
+            {loading ? "Chargement de Steam…" : "Jeu indisponible"}
+          </Text>
+          {!loading && loadError ? (
+            <Text style={styles.loadError}>{loadError}</Text>
+          ) : null}
           <Pressable onPress={() => router.back()} style={styles.backButton}>
             <Text style={styles.backButtonText}>Retour</Text>
           </Pressable>
@@ -57,10 +101,14 @@ export default function GameDetailsScreen() {
 
   const sortedOffers = [...game.offers].sort((a, b) => a.price - b.price);
   const best = bestOffer(game);
-  const maxHistory = Math.max(...game.priceHistory);
   const gameId = game.id;
 
   function handleSaveTarget() {
+    if (!best) {
+      setFormError("Steam n’affiche pas de prix utilisable pour ce jeu.");
+      setSavedMessage(null);
+      return;
+    }
     const normalized = targetInput.trim().replace(",", ".");
     const target = Number(normalized);
     if (!normalized || !Number.isFinite(target) || target <= 0) {
@@ -77,6 +125,18 @@ export default function GameDetailsScreen() {
         error instanceof Error ? error.message : "Impossible d’enregistrer ce seuil.",
       );
       setSavedMessage(null);
+    }
+  }
+
+  async function handleOpenSteam() {
+    if (!game) return;
+    const offer = bestOffer(game);
+    if (!offer) return;
+    try {
+      await Linking.openURL(offer.url);
+      setLinkError(null);
+    } catch {
+      setLinkError("Impossible d’ouvrir la page Steam sur cet appareil.");
     }
   }
 
@@ -97,17 +157,28 @@ export default function GameDetailsScreen() {
         </Pressable>
 
         <View style={[styles.cover, { backgroundColor: game.accent }]}>
-          <Text style={styles.coverGlyph}>{game.artwork}</Text>
+          {game.imageUrl ? (
+            <Image
+              accessibilityLabel={`Illustration de ${game.title}`}
+              resizeMode="cover"
+              source={{ uri: game.imageUrl }}
+              style={styles.coverImage}
+            />
+          ) : (
+            <Text style={styles.coverGlyph}>{game.artwork}</Text>
+          )}
           <View style={styles.coverTop}>
-            <Text style={styles.demoStamp}>DÉMO · PRIX FICTIFS</Text>
-            <Text style={styles.discountBadge}>-{discountPercent(game)}%</Text>
+            <Text style={styles.demoStamp}>STEAM · FRANCE · EUR</Text>
+            {best && discountPercent(game) > 0 ? (
+              <Text style={styles.discountBadge}>-{discountPercent(game)}%</Text>
+            ) : null}
           </View>
           <Text style={styles.coverGenre}>{game.genre}</Text>
         </View>
 
         <View style={styles.gameHeading}>
           <View style={styles.headingCopy}>
-            <Eyebrow>COMPARATEUR DE PRIX</Eyebrow>
+            <Eyebrow>PRIX STEAM EN FRANCE</Eyebrow>
             <Text style={styles.title}>{game.title}</Text>
           </View>
           <Pressable
@@ -135,24 +206,27 @@ export default function GameDetailsScreen() {
 
         <View style={styles.bestPrice}>
           <View>
-            <Text style={styles.bestLabel}>MEILLEUR PRIX DE DÉMO</Text>
-            <Text style={styles.bestValue}>{formatPrice(best.price)}</Text>
+            <Text style={styles.bestLabel}>PRIX STEAM FRANCE</Text>
+            <Text style={styles.bestValue}>
+              {best
+                ? formatPrice(best.price, best.currency)
+                : game.isFree
+                  ? "Gratuit"
+                  : "Indisponible"}
+            </Text>
           </View>
           <View style={styles.bestStore}>
-            <Text style={styles.bestStoreName}>{best.store}</Text>
-            <Text style={styles.bestPlatform}>{best.platform}</Text>
+            <Text style={styles.bestStoreName}>Steam</Text>
+            <Text style={styles.bestPlatform}>Chargé à l’ouverture</Text>
           </View>
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Comparer les boutiques</Text>
-          <Text style={styles.demoText}>Exemples uniquement</Text>
+          <Text style={styles.sectionTitle}>Prix en boutique</Text>
+          <Text style={styles.demoText}>Source directe</Text>
         </View>
-        {sortedOffers.map((offer) => {
-          const saving = Math.round(
-            (1 - offer.price / offer.regularPrice) * 100,
-          );
-          return (
+        {sortedOffers.length ? (
+          sortedOffers.map((offer) => (
             <View key={`${offer.store}-${offer.platform}`} style={styles.offerRow}>
               <View style={styles.storeMark}>
                 <Text style={styles.storeMarkText}>
@@ -164,45 +238,41 @@ export default function GameDetailsScreen() {
                 <Text style={styles.storePlatform}>{offer.platform}</Text>
               </View>
               <View style={styles.offerPriceBlock}>
-                <Text style={styles.offerPrice}>{formatPrice(offer.price)}</Text>
-                <Text style={styles.offerDiscount}>
-                  -{saving}% · {formatPrice(offer.regularPrice)}
+                <Text style={styles.offerPrice}>
+                  {formatPrice(offer.price, offer.currency)}
                 </Text>
+                {offer.regularPrice > offer.price ? (
+                  <Text style={styles.offerDiscount}>
+                    -{Math.round((1 - offer.price / offer.regularPrice) * 100)}%
+                    {" · "}
+                    {formatPrice(offer.regularPrice, offer.currency)}
+                  </Text>
+                ) : null}
               </View>
             </View>
-          );
-        })}
-        <Text style={styles.noPurchase}>
-          Aucun achat ni lien vers une boutique n’est actif dans cette démo.
-        </Text>
-
-        <View style={styles.historyCard}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Tendance du prix</Text>
-            <Text style={styles.demoText}>Illustration</Text>
-          </View>
-          <Text style={styles.historyCaption}>
-            Série fictive, sans dates ni historique réel.
+          ))
+        ) : (
+          <Text style={styles.noPurchase}>
+            Steam n’affiche pas de prix pour ce jeu dans la région française.
           </Text>
-          <View style={styles.chart}>
-            {game.priceHistory.map((price, index) => (
-              <View key={`${price}-${index}`} style={styles.chartColumn}>
-                <Text style={styles.chartPrice}>{formatPrice(price)}</Text>
-                <View
-                  style={[
-                    styles.chartBar,
-                    {
-                      height: Math.max(12, (price / maxHistory) * 96),
-                      opacity: index === game.priceHistory.length - 1 ? 1 : 0.45,
-                    },
-                  ]}
-                />
-                <Text style={styles.chartPeriod}>
-                  {index === game.priceHistory.length - 1 ? "Auj." : `${6 - index}m`}
-                </Text>
-              </View>
-            ))}
-          </View>
+        )}
+        {best ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleOpenSteam}
+            style={styles.buyButton}
+          >
+            <Text style={styles.buyButtonText}>Ouvrir la page Steam</Text>
+          </Pressable>
+        ) : null}
+        {linkError ? <Text style={styles.errorText}>{linkError}</Text> : null}
+
+        <View style={styles.sourceCard}>
+          <Text style={styles.sourceTitle}>Prix réels, sans historique inventé</Text>
+          <Text style={styles.sourceBody}>
+            Ce tarif est chargé depuis la boutique Steam française. Il peut
+            changer; les anciennes valeurs ne sont pas enregistrées.
+          </Text>
         </View>
 
         <View style={styles.alertCard}>
@@ -217,7 +287,7 @@ export default function GameDetailsScreen() {
               </Text>
             </View>
           </View>
-          <View style={styles.inputRow}>
+          <View style={[styles.inputRow, !best && styles.disabledInputRow]}>
             <TextInput
               accessibilityLabel="Prix cible en euros"
               keyboardType="decimal-pad"
@@ -230,13 +300,17 @@ export default function GameDetailsScreen() {
               placeholderTextColor="#68748C"
               style={styles.priceInput}
               value={targetInput}
+              editable={Boolean(best)}
             />
-            <Text style={styles.euro}>€</Text>
+            <Text style={styles.euro}>{best?.currency ?? "EUR"}</Text>
             <Pressable
               accessibilityRole="button"
-              disabled={!hydrated}
+              disabled={!hydrated || !best}
               onPress={handleSaveTarget}
-              style={[styles.saveButton, !hydrated && styles.disabledButton]}
+              style={[
+                styles.saveButton,
+                (!hydrated || !best) && styles.disabledButton,
+              ]}
             >
               <Text style={styles.saveButtonText}>Enregistrer</Text>
             </Pressable>
@@ -259,8 +333,8 @@ export default function GameDetailsScreen() {
             </Pressable>
           ) : null}
           <Text style={styles.alertFootnote}>
-            Pas de notification push : le seuil se compare uniquement aux tarifs
-            d’exemple affichés ici.
+            Seuil conservé sur cet appareil et comparé au dernier prix Steam
+            chargé. Les notifications ne sont pas activées.
           </Text>
         </View>
       </ScrollView>
@@ -300,6 +374,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     marginBottom: 17,
+  },
+  coverImage: {
+    ...StyleSheet.absoluteFill,
+    width: "100%",
+    height: "100%",
   },
   coverGlyph: {
     color: "#FFFFFF",
@@ -491,6 +570,37 @@ const styles = StyleSheet.create({
     marginTop: 9,
     marginBottom: 20,
   },
+  buyButton: {
+    alignItems: "center",
+    borderRadius: 12,
+    backgroundColor: COLORS.purple,
+    paddingVertical: 13,
+    marginBottom: 18,
+  },
+  buyButtonText: {
+    color: "#160F2E",
+    fontSize: 13,
+    fontWeight: "900",
+  },
+  sourceCard: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 17,
+    padding: 15,
+    marginBottom: 19,
+  },
+  sourceTitle: {
+    color: COLORS.text,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  sourceBody: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 6,
+  },
   historyCard: {
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
@@ -579,6 +689,9 @@ const styles = StyleSheet.create({
     marginTop: 13,
     paddingHorizontal: 12,
   },
+  disabledInputRow: {
+    opacity: 0.55,
+  },
   priceInput: {
     color: COLORS.text,
     flex: 1,
@@ -640,6 +753,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "800",
     marginBottom: 15,
+  },
+  loadError: {
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+    marginBottom: 16,
   },
   backButton: {
     backgroundColor: COLORS.purple,

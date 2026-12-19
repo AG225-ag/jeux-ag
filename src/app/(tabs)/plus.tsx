@@ -6,18 +6,18 @@ import { COLORS } from "@/ui/theme";
 const FEATURES = [
   {
     icon: "↗",
-    title: "Alertes plus rapides",
-    description: "Être prévenu quand un jeu passe sous le prix choisi.",
+    title: "Promotions Steam France",
+    description: "Les remises et tarifs régionaux viennent du storefront Steam.",
   },
   {
     icon: "⌁",
-    title: "Historique détaillé",
-    description: "Repérer les meilleures périodes pour acheter.",
+    title: "Recherche du catalogue",
+    description: "Recherche directe des jeux présents sur Steam.",
   },
   {
     icon: "◎",
-    title: "Comparaison étendue",
-    description: "Comparer davantage de boutiques et de régions.",
+    title: "Favoris et seuils",
+    description: "Enregistrés sur l’appareil, sans compte ni paiement.",
   },
 ];
 
@@ -28,10 +28,10 @@ export default function PlusScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Eyebrow>LE GAMING, SANS SE RUINER</Eyebrow>
-        <Text style={styles.title}>AG<Text style={styles.plus}>+</Text></Text>
+        <Eyebrow>INFORMATIONS SUR LES PRIX</Eyebrow>
+        <Text style={styles.title}>Sources</Text>
         <Text style={styles.subtitle}>
-          Une offre pensée pour trouver tes prochains jeux au bon moment.
+          AG affiche des tarifs Steam réels pour la région française.
         </Text>
 
         <View style={styles.heroCard}>
@@ -40,14 +40,14 @@ export default function PlusScreen() {
           <View style={styles.heroIcon}>
             <Text style={styles.sparkle}>✦</Text>
           </View>
-          <Text style={styles.heroEyebrow}>UNE PISTE PREMIUM</Text>
-          <Text style={styles.heroTitle}>De meilleurs prix,{ "\n" }plus souvent.</Text>
+          <Text style={styles.heroEyebrow}>SOURCE CONNECTÉE</Text>
+          <Text style={styles.heroTitle}>Steam France{"\n"}· EUR · PC</Text>
           <Text style={styles.heroBody}>
-            Une formule facultative pourrait compléter une version gratuite
-            financée en partie par des liens partenaires.
+            Les promos et les résultats de recherche sont chargés depuis la
+            boutique Steam. Le prix peut changer entre deux consultations.
           </Text>
           <View style={styles.comingSoon}>
-            <Text style={styles.comingSoonText}>OFFRE À VALIDER · PAS À VENDRE</Text>
+            <Text style={styles.comingSoonText}>PRIX RÉELS · PAS DE DONNÉES FICTIVES</Text>
           </View>
         </View>
 
@@ -65,21 +65,22 @@ export default function PlusScreen() {
         ))}
 
         <View style={styles.businessCard}>
-          <Text style={styles.businessTitle}>Modèle économique à tester</Text>
+          <Text style={styles.businessTitle}>Couverture actuelle</Text>
           <Text style={styles.businessBody}>
-            Liens affiliés clairement signalés et abonnement optionnel pour des
-            outils avancés. Aucun partenariat, paiement ou suivi de prix réel
-            n’est activé dans cette démo; la rentabilité n’est pas garantie.
+            Steam seulement : les prix des autres boutiques et consoles ne sont
+            pas disponibles ici. L’endpoint storefront utilisé n’est pas une API
+            développeur documentée ou garantie; une autorisation ou une source
+            sous licence est nécessaire avant une commercialisation.
           </Text>
         </View>
 
         <Link href="/" asChild>
           <Pressable style={styles.backButton}>
-            <Text style={styles.backButtonText}>Voir les promos de démo</Text>
+            <Text style={styles.backButtonText}>Voir les offres Steam</Text>
           </Pressable>
         </Link>
         <Text style={styles.legalNote}>
-          AG+ est une proposition de produit, pas un abonnement disponible.
+          Aucun achat, paiement ou abonnement n’est activé dans AG.
         </Text>
       </ScrollView>
     </Screen>
@@ -98,9 +99,6 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: -1,
     marginTop: 5,
-  },
-  plus: {
-    color: COLORS.purple,
   },
   subtitle: {
     color: COLORS.muted,
