@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { GameDeal } from "@/data/games";
 import {
@@ -25,22 +26,44 @@ function DealCard({
   game,
   isSaved,
   onToggleSaved,
+  cardWidth,
+  grid,
 }: {
   game: GameDeal;
   isSaved: boolean;
   onToggleSaved: () => void;
+  cardWidth: number;
+  grid: boolean;
 }) {
   const offer = bestOffer(game);
   const discount = discountPercent(game);
+  const cardMainStyle = grid
+    ? StyleSheet.flatten([styles.cardMain, styles.cardMainGrid])
+    : styles.cardMain;
 
   return (
-    <View style={styles.gameCard}>
+    <View
+      style={[
+        styles.gameCard,
+        grid && styles.gameCardGrid,
+        { width: cardWidth },
+      ]}
+    >
       <Link
         href={{ pathname: "/game/[id]", params: { id: game.id } }}
         asChild
       >
-        <Pressable accessibilityRole="button" style={styles.cardMain}>
-          <View style={[styles.artwork, { backgroundColor: game.accent }]}>
+        <Pressable
+          accessibilityRole="button"
+          style={cardMainStyle}
+        >
+          <View
+            style={[
+              styles.artwork,
+              grid && styles.artworkGrid,
+              { backgroundColor: game.accent },
+            ]}
+          >
             {game.imageUrl ? (
               <Image
                 accessibilityLabel={`Illustration de ${game.title}`}
@@ -58,13 +81,13 @@ function DealCard({
             ) : null}
             <Text style={styles.liveStamp}>STEAM</Text>
           </View>
-          <View style={styles.cardInfo}>
+          <View style={[styles.cardInfo, grid && styles.cardInfoGrid]}>
             <View style={styles.titleRow}>
               <Text numberOfLines={1} style={styles.gameTitle}>
                 {game.title}
               </Text>
-              <Text style={styles.genre}>{game.genre}</Text>
             </View>
+            <Text numberOfLines={1} style={styles.genre}>{game.genre}</Text>
             <Text style={styles.storeLine}>Steam · PC · France</Text>
             <View style={styles.priceRow}>
               {offer ? (
@@ -104,6 +127,7 @@ function DealCard({
 
 export default function DealsScreen() {
   const { state, toggleSaved } = useDealsState();
+  const { width } = useWindowDimensions();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"discount" | "price">("discount");
   const [games, setGames] = useState<GameDeal[]>([]);
@@ -160,6 +184,10 @@ export default function DealsScreen() {
     )),
     [games, query, sort],
   );
+  const columns = width >= 1180 ? 3 : width >= 760 ? 2 : 1;
+  const contentWidth = Math.min(width, 1240) - 44;
+  const cardWidth = Math.max(0, (contentWidth - (columns - 1) * 16) / columns);
+  const isWide = width >= 820;
 
   return (
     <Screen>
@@ -184,15 +212,28 @@ export default function DealsScreen() {
           </View>
         </View>
 
-        <View style={styles.hero}>
-          <Eyebrow>LES OFFRES RÉELLES · STEAM FRANCE</Eyebrow>
-          <Text style={styles.heroTitle}>
-            Les promos{"\n"}du moment.
-          </Text>
-          <Text style={styles.heroText}>
-            Les prix affichés viennent de la boutique Steam française et peuvent
-            changer à tout moment.
-          </Text>
+        <View style={[styles.heroPanel, isWide && styles.heroPanelWide]}>
+          <View style={styles.hero}>
+            <Eyebrow>LE RADAR À BONS PLANS · STEAM FRANCE</Eyebrow>
+            <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
+              Ton prochain jeu,{"\n"}au bon prix.
+            </Text>
+            <Text style={styles.heroText}>
+              Les offres françaises du moment, sans prix inventés ni détour.
+            </Text>
+          </View>
+          <View style={[styles.heroMetric, isWide && styles.heroMetricWide]}>
+            <View style={styles.heroMetricTop}>
+              <View style={styles.liveDot} />
+              <Text style={styles.heroMetricEyebrow}>SOURCE CONNECTÉE</Text>
+            </View>
+            <Text style={styles.heroMetricTitle}>Steam France</Text>
+            <Text style={styles.heroMetricDetail}>PC · EUR · Prix en direct</Text>
+            <View style={styles.heroMetricRule} />
+            <Text style={styles.heroMetricNote}>
+              Le prix final est toujours vérifiable sur la boutique.
+            </Text>
+          </View>
         </View>
 
         <View style={styles.liveNotice}>
@@ -259,14 +300,18 @@ export default function DealsScreen() {
             </Pressable>
           </View>
         ) : visibleGames.length ? (
-          visibleGames.map((game) => (
+          <View style={styles.gameGrid}>
+            {visibleGames.map((game) => (
             <DealCard
               key={game.id}
               game={game}
               isSaved={state.savedGameIds.includes(game.id)}
               onToggleSaved={() => toggleSaved(game.id)}
+              cardWidth={cardWidth}
+              grid={columns > 1}
             />
-          ))
+            ))}
+          </View>
         ) : (
           <View style={styles.emptyState}>
             <Text style={styles.emptyGlyph}>⌕</Text>
@@ -294,22 +339,27 @@ export default function DealsScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 1240,
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
+    paddingTop: 18,
+    paddingBottom: 44,
   },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 28,
+    marginBottom: 22,
   },
   brandMark: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: 16,
     backgroundColor: COLORS.purple,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 3,
+    borderColor: COLORS.purpleSoft,
   },
   brandGlyph: {
     color: "#160F2E",
@@ -355,22 +405,89 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 0.6,
   },
+  heroPanel: {
+    borderRadius: 26,
+    backgroundColor: "#151D31",
+    borderWidth: 1,
+    borderColor: "#30304B",
+    padding: 22,
+    marginBottom: 18,
+    overflow: "hidden",
+  },
+  heroPanelWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 30,
+  },
   hero: {
-    marginBottom: 20,
+    marginBottom: 0,
+    flex: 1,
+    paddingRight: 12,
   },
   heroTitle: {
     color: COLORS.text,
-    fontSize: 36,
+    fontSize: 37,
     fontWeight: "900",
-    letterSpacing: -0.9,
-    lineHeight: 41,
-    marginTop: 9,
+    letterSpacing: -1.2,
+    lineHeight: 42,
+    marginTop: 12,
+  },
+  heroTitleWide: {
+    fontSize: 49,
+    lineHeight: 54,
   },
   heroText: {
-    color: COLORS.muted,
+    color: "#C2CBD9",
     fontSize: 14,
-    lineHeight: 21,
-    maxWidth: 310,
+    lineHeight: 22,
+    maxWidth: 430,
+    marginTop: 12,
+  },
+  heroMetric: {
+    borderWidth: 1,
+    borderColor: "#39435C",
+    backgroundColor: "#0D1423",
+    borderRadius: 18,
+    padding: 16,
+    marginTop: 20,
+  },
+  heroMetricWide: {
+    width: 255,
+    marginTop: 0,
+    marginLeft: 26,
+  },
+  heroMetricTop: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  heroMetricEyebrow: {
+    color: COLORS.green,
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.9,
+    marginLeft: 7,
+  },
+  heroMetricTitle: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: "900",
+    marginTop: 12,
+  },
+  heroMetricDetail: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  heroMetricRule: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginTop: 13,
+  },
+  heroMetricNote: {
+    color: COLORS.muted,
+    fontSize: 10,
+    lineHeight: 15,
     marginTop: 10,
   },
   liveNotice: {
@@ -435,7 +552,7 @@ const styles = StyleSheet.create({
   },
   dealsHeader: {
     marginTop: 8,
-    marginBottom: 6,
+    marginBottom: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -460,9 +577,15 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     overflow: "hidden",
   },
+  gameCardGrid: {
+    marginBottom: 0,
+  },
   cardMain: {
     flexDirection: "row",
     minHeight: 142,
+  },
+  cardMainGrid: {
+    flexDirection: "column",
   },
   artwork: {
     width: 112,
@@ -470,6 +593,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+  },
+  artworkGrid: {
+    width: "100%",
+    height: 180,
+    minHeight: 180,
   },
   artworkImage: {
     ...StyleSheet.absoluteFill,
@@ -512,6 +640,10 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     justifyContent: "center",
   },
+  cardInfoGrid: {
+    paddingHorizontal: 15,
+    paddingVertical: 15,
+  },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -522,6 +654,12 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     flex: 1,
     marginRight: 6,
+  },
+  gameGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 16,
   },
   genre: {
     color: COLORS.muted,

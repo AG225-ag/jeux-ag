@@ -14,6 +14,18 @@ Pour héberger le proxy séparément, définir `EXPO_PUBLIC_API_URL` sur son URL
 
 Commandes de vérification : `npm run lint`, `npm run typecheck` et `npm test`.
 
+## Web et diffusion mobile
+
+AG peut être exportée comme site statique/PWA avec `npm run export:web` et
+construite pour Android/iOS avec les profils EAS de `eas.json`. Il faut définir
+`EXPO_PUBLIC_API_URL` vers une API HTTPS hébergée pour toutes les versions
+publiées. `.env.example` indique le format attendu; cette variable est publique
+et ne doit contenir aucun secret.
+
+Voir [docs/RELEASE.md](docs/RELEASE.md) pour les commandes, l’hébergement et les
+prérequis Google Play/App Store. Le dépôt ne contient pas les identifiants de
+comptes ou de signature, et aucune version n’est publiée automatiquement.
+
 ## Parcours disponibles
 
 - Parcourir les promotions courantes et chercher dans le catalogue Steam.

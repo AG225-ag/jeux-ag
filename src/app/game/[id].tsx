@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { GameDeal } from "@/data/games";
 import {
@@ -21,8 +22,14 @@ import { useDealsState } from "@/state/DealsState";
 import { Eyebrow, Screen } from "@/ui/components";
 import { COLORS } from "@/ui/theme";
 
+export function generateStaticParams(): { id: string }[] {
+  return [];
+}
+
 export default function GameDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { width } = useWindowDimensions();
+  const coverHeight = Math.min(340, Math.max(190, width * 0.28));
   const [game, setGame] = useState<GameDeal | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -156,7 +163,12 @@ export default function GameDetailsScreen() {
           <Text style={styles.backText}>Retour aux promos</Text>
         </Pressable>
 
-        <View style={[styles.cover, { backgroundColor: game.accent }]}>
+        <View
+          style={[
+            styles.cover,
+            { backgroundColor: game.accent, height: coverHeight },
+          ]}
+        >
           {game.imageUrl ? (
             <Image
               accessibilityLabel={`Illustration de ${game.title}`}
@@ -179,7 +191,9 @@ export default function GameDetailsScreen() {
         <View style={styles.gameHeading}>
           <View style={styles.headingCopy}>
             <Eyebrow>PRIX STEAM EN FRANCE</Eyebrow>
-            <Text style={styles.title}>{game.title}</Text>
+            <Text style={[styles.title, width >= 820 && styles.titleWide]}>
+              {game.title}
+            </Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -344,9 +358,12 @@ export default function GameDetailsScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 920,
     paddingHorizontal: 20,
     paddingTop: 9,
-    paddingBottom: 32,
+    paddingBottom: 44,
   },
   backLink: {
     flexDirection: "row",
@@ -368,7 +385,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   cover: {
-    height: 190,
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
@@ -439,6 +455,9 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: "900",
     marginTop: 4,
+  },
+  titleWide: {
+    fontSize: 40,
   },
   favoriteButton: {
     width: 45,

@@ -1,18 +1,28 @@
 {
   "expo": {
-    "name": "AG",
+    "name": "AG - Bons plans jeux",
     "slug": "jeux-ag",
     "scheme": "jeuxag",
     "version": "1.0.0",
+    "description": "Compare les promotions Steam France, garde tes jeux favoris et surveille leur prix.",
     "orientation": "portrait",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "backgroundColor": "#080D17",
+    "primaryColor": "#A98BFF",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ag225.jeuxag"
+      "bundleIdentifier": "com.ag225.jeuxag",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.ag225.jeuxag",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#101827",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -21,6 +31,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "bundler": "metro",
+      "output": "static",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [

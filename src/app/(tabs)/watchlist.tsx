@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { GameDeal } from "@/data/games";
 import {
@@ -23,17 +24,19 @@ function SavedCard({
   game,
   targetPrice,
   onRemove,
+  cardWidth,
 }: {
   game: GameDeal;
   targetPrice?: number;
   onRemove: () => void;
+  cardWidth: number;
 }) {
   const offer = bestOffer(game);
   const targetReached =
     targetPrice !== undefined && isTargetPriceReached(game, targetPrice);
 
   return (
-    <View style={styles.savedCard}>
+    <View style={[styles.savedCard, { width: cardWidth }]}>
       <Link href={{ pathname: "/game/[id]", params: { id: game.id } }} asChild>
         <Pressable accessibilityRole="button" style={styles.savedMain}>
           <View style={[styles.gameMark, { backgroundColor: game.accent }]}>
@@ -103,9 +106,13 @@ function SavedCard({
 
 export default function WatchlistScreen() {
   const { state, hydrated, toggleSaved } = useDealsState();
+  const { width } = useWindowDimensions();
   const [savedGames, setSavedGames] = useState<GameDeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const columns = width >= 960 ? 2 : 1;
+  const contentWidth = Math.min(width, 1000) - 44;
+  const cardWidth = Math.max(0, (contentWidth - (columns - 1) * 16) / columns);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -178,17 +185,20 @@ export default function WatchlistScreen() {
             <Text style={styles.emptyText}>{error}</Text>
           </View>
         ) : savedGames.length ? (
-          savedGames.map((game) => (
-            <SavedCard
-              key={game.id}
-              game={game}
-              targetPrice={
-                state.priceAlerts.find((alert) => alert.gameId === game.id)
-                  ?.targetPrice
-              }
-              onRemove={() => toggleSaved(game.id)}
-            />
-          ))
+          <View style={styles.savedGrid}>
+            {savedGames.map((game) => (
+              <SavedCard
+                key={game.id}
+                game={game}
+                targetPrice={
+                  state.priceAlerts.find((alert) => alert.gameId === game.id)
+                    ?.targetPrice
+                }
+                onRemove={() => toggleSaved(game.id)}
+                cardWidth={cardWidth}
+              />
+            ))}
+          </View>
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyIcon}>♡</Text>
@@ -218,9 +228,12 @@ export default function WatchlistScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 1000,
     paddingHorizontal: 20,
     paddingTop: 24,
-    paddingBottom: 30,
+    paddingBottom: 44,
   },
   title: {
     color: COLORS.text,
@@ -279,6 +292,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 13,
     marginBottom: 12,
+  },
+  savedGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 16,
   },
   savedMain: {
     flexDirection: "row",

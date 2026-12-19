@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 
-const port = Number(process.env.API_PORT ?? 8787);
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 8787);
 const steamApi = "https://store.steampowered.com/api";
 const cache = new Map();
 const inFlight = new Map();

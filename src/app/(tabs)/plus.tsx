@@ -51,7 +51,7 @@ export default function PlusScreen() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Fonctions envisagées</Text>
+        <Text style={styles.sectionTitle}>Ce que tu peux faire</Text>
         {FEATURES.map((feature) => (
           <View key={feature.title} style={styles.featureRow}>
             <View style={styles.featureIcon}>
@@ -89,9 +89,12 @@ export default function PlusScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 780,
     paddingHorizontal: 20,
     paddingTop: 25,
-    paddingBottom: 30,
+    paddingBottom: 44,
   },
   title: {
     color: COLORS.text,
