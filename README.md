@@ -6,7 +6,8 @@ Application native iOS/Android conçue avec React Native et Expo. **AG** rassemb
 
 1. Installer une version récente de Node.js et npm.
 2. À la racine du dépôt, exécuter `npm install`.
-3. Exécuter `npm start`, puis ouvrir le projet avec Expo Go ou un simulateur Android/iOS.
+3. Pour l’aperçu dans un navigateur, exécuter `npm run web`.
+4. Pour Expo Go ou un simulateur Android/iOS, exécuter `npm start`. Le téléphone doit être sur le même réseau Wi-Fi que l’ordinateur pour ouvrir le QR code en mode réseau local.
 
 Commandes de vérification : `npm run lint`, `npm run typecheck` et `npm test`.
 
