@@ -8,9 +8,10 @@ automatiquement l’application et ne crée pas les comptes de développeur.
 
 - Remplacer l’endpoint storefront Steam non documenté par une source autorisée
   ou obtenir l’autorisation requise. L’app couvre actuellement Steam France PC
-  uniquement.
-- Héberger `server/steam-api.mjs` sur une URL HTTPS stable. L’application native
-  publiée ne peut pas utiliser l’API locale de développement.
+  uniquement; voir [la recherche des sources et les demandes d'autorisation](DATA-SOURCES.md).
+- Déployer `server/steam-api.mjs` sur une URL HTTPS stable. Le Blueprint Render
+  est préparé dans `render.yaml`; l’application native publiée ne peut pas
+  utiliser l’API locale de développement.
 - Publier une politique de confidentialité et une page d’assistance avec les
   coordonnées réelles de l’éditeur.
 - Créer les fiches et fournir les captures d’écran, déclarations de
@@ -21,6 +22,36 @@ automatiquement l’application et ne crée pas les comptes de développeur.
 
 Les clics Steam ne génèrent actuellement aucune commission et aucun paiement,
 compte, suivi publicitaire ou notification push n’est activé dans AG.
+
+## Déployer l’API sur Render
+
+Le dépôt contient un Blueprint Render et un Dockerfile autonome pour le service
+Node. Render fournit une URL publique HTTPS et termine TLS automatiquement.
+L'API n'a pas encore été créée dans un compte Render.
+
+1. Après avoir vérifié et fusionné la PR vers `main`, créer un compte Render et
+   connecter le compte GitHub qui a accès au dépôt privé.
+2. Dans Render, choisir **New > Blueprint**, sélectionner `AG225-ag/jeux-ag`
+   sur la branche `main` et vérifier que le fichier `render.yaml` est détecté.
+3. Examiner le service `jeux-ag-api`, sa région et son plan. Le plan `free`
+   configuré est uniquement pour l'essai : vérifier ses limites et son
+   comportement de mise en veille dans Render. Choisir un plan adapté avant une
+   vraie diffusion; ne confirmer aucun tarif sans l'avoir vérifié dans le
+   compte.
+4. Lancer la création. Dans le tableau de bord, copier l'URL HTTPS attribuée au
+   service, puis vérifier que `https://<URL>/health` renvoie
+   `{"status":"ok"}`. Cela vérifie le serveur, pas les droits de la source de
+   prix.
+5. Dans les variables de déploiement du site Web (Vercel/Netlify), définir
+   `EXPO_PUBLIC_API_URL` à l'origine HTTPS exacte de l'API, sans chemin ni
+   barre oblique finale, puis reconstruire le site.
+6. Dans EAS, définir la même variable pour `preview` et `production` avant de
+   lancer les builds mobiles. Cette URL est publique et ne doit contenir aucun
+   secret.
+
+Ne pas déployer cette API comme source commerciale avant d'avoir obtenu
+l'autorisation appropriée; la configuration d'hébergement ne confère aucun
+droit sur les données Steam.
 
 ## Aperçu et site web
 
