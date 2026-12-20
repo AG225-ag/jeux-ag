@@ -9,9 +9,9 @@ automatiquement l’application et ne crée pas les comptes de développeur.
 - Remplacer l’endpoint storefront Steam non documenté par une source autorisée
   ou obtenir l’autorisation requise. L’app couvre actuellement Steam France PC
   uniquement; voir [la recherche des sources et les demandes d'autorisation](DATA-SOURCES.md).
-- Déployer `server/steam-api.mjs` sur une URL HTTPS stable. Le Blueprint Render
-  est préparé dans `render.yaml`; l’application native publiée ne peut pas
-  utiliser l’API locale de développement.
+- Déployer l’API sur une URL HTTPS stable. Le Worker Cloudflare de prévisualisation
+  est défini dans `server/cloudflare-worker.mjs`; l’application native publiée
+  ne peut pas utiliser l’API locale de développement.
 - Publier une politique de confidentialité et une page d’assistance avec les
   coordonnées réelles de l’éditeur.
 - Créer les fiches et fournir les captures d’écran, déclarations de
@@ -23,35 +23,33 @@ automatiquement l’application et ne crée pas les comptes de développeur.
 Les clics Steam ne génèrent actuellement aucune commission et aucun paiement,
 compte, suivi publicitaire ou notification push n’est activé dans AG.
 
-## Déployer l’API sur Render
+## Prévisualiser sur Netlify et Cloudflare
 
-Le dépôt contient un Blueprint Render et un Dockerfile autonome pour le service
-Node. Render fournit une URL publique HTTPS et termine TLS automatiquement.
-L'API n'a pas encore été créée dans un compte Render.
+Le Worker Cloudflare `jeux-ag-api` est déployé à
+`https://jeux-ag-api.jeux-ag.workers.dev`; sa route `/health` a répondu
+`{"status":"ok"}`. Sa source est `server/cloudflare-worker.mjs` et sa
+configuration reproductible est `server/wrangler.json`.
 
-1. Après avoir vérifié et fusionné la PR vers `main`, créer un compte Render et
-   connecter le compte GitHub qui a accès au dépôt privé.
-2. Dans Render, choisir **New > Blueprint**, sélectionner `AG225-ag/jeux-ag`
-   sur la branche `main` et vérifier que le fichier `render.yaml` est détecté.
-3. Examiner le service `jeux-ag-api`, sa région et son plan. Le plan `free`
-   configuré est uniquement pour l'essai : vérifier ses limites et son
-   comportement de mise en veille dans Render. Choisir un plan adapté avant une
-   vraie diffusion; ne confirmer aucun tarif sans l'avoir vérifié dans le
-   compte.
-4. Lancer la création. Dans le tableau de bord, copier l'URL HTTPS attribuée au
-   service, puis vérifier que `https://<URL>/health` renvoie
-   `{"status":"ok"}`. Cela vérifie le serveur, pas les droits de la source de
-   prix.
-5. Dans les variables de déploiement du site Web (Vercel/Netlify), définir
-   `EXPO_PUBLIC_API_URL` à l'origine HTTPS exacte de l'API, sans chemin ni
-   barre oblique finale, puis reconstruire le site.
-6. Dans EAS, définir la même variable pour `preview` et `production` avant de
+Le projet Netlify `jeux-ag` est créé, mais son premier déploiement a été refusé
+car le compte a dépassé son quota de crédits. Résoudre le quota dans le compte
+Netlify avant de relancer le déploiement. Le site Netlify est soumis à la
+connexion SSO de l'équipe; il ne sera pas publiquement accessible à des
+visiteurs anonymes tant que l'administrateur n'aura pas changé cette règle.
+
+1. Après avoir vérifié et fusionné la PR vers `main`, redéployer le Worker
+   depuis Cloudflare si le fichier `server/cloudflare-worker.mjs` a changé.
+   Vérifier que `/health` renvoie `{"status":"ok"}`.
+2. Après résolution du quota Netlify, redéployer le site `jeux-ag`.
+   `netlify.toml` définit l'URL publique de l'API pour la compilation Web.
+   Si l'adresse du Worker change, mettre à jour cette valeur et redéployer.
+3. Dans EAS, définir la même variable pour `preview` et `production` avant de
    lancer les builds mobiles. Cette URL est publique et ne doit contenir aucun
    secret.
 
-Ne pas déployer cette API comme source commerciale avant d'avoir obtenu
-l'autorisation appropriée; la configuration d'hébergement ne confère aucun
-droit sur les données Steam.
+La prévisualisation n'est pas une autorisation commerciale. Ne pas activer de
+publicité ou monétiser les données de prix avant d'avoir obtenu les droits
+appropriés. Cloudflare fournit l'hébergement de l'API; ce n'est pas un réseau
+publicitaire.
 
 ## Aperçu et site web
 

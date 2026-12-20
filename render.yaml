@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: jeux-ag-api
-    runtime: docker
-    plan: free
-    region: frankfurt
-    dockerfilePath: ./server/Dockerfile
-    dockerContext: ./server
-    healthCheckPath: /health

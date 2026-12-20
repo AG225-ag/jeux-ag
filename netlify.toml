@@ -1,3 +1,6 @@
 [build]
 command = "npm run export:web"
 publish = "dist"
+
+[build.environment]
+EXPO_PUBLIC_API_URL = "https://jeux-ag-api.jeux-ag.workers.dev"
