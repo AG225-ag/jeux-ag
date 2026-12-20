@@ -36,13 +36,24 @@ Netlify avant de relancer le déploiement. Le site Netlify est soumis à la
 connexion SSO de l'équipe; il ne sera pas publiquement accessible à des
 visiteurs anonymes tant que l'administrateur n'aura pas changé cette règle.
 
+La création du projet Cloudflare Pages `jeux-ag` a aussi échoué : Cloudflare a
+signalé un problème interne d'installation GitHub Pages et n'a créé aucun
+projet. Dans Cloudflare **Workers & Pages**, réinstaller/réautoriser
+l'intégration GitHub pour le dépôt privé `AG225-ag/jeux-ag`, puis relancer la
+création Pages avec la branche `ag225-ag-gamer-discovery-mvp`, la commande
+`npm ci && npm run export:web`, le dossier de sortie `dist` et la variable
+publique `EXPO_PUBLIC_API_URL=https://jeux-ag-api.jeux-ag.workers.dev`.
+
 1. Après avoir vérifié et fusionné la PR vers `main`, redéployer le Worker
    depuis Cloudflare si le fichier `server/cloudflare-worker.mjs` a changé.
    Vérifier que `/health` renvoie `{"status":"ok"}`.
-2. Après résolution du quota Netlify, redéployer le site `jeux-ag`.
-   `netlify.toml` définit l'URL publique de l'API pour la compilation Web.
-   Si l'adresse du Worker change, mettre à jour cette valeur et redéployer.
-3. Dans EAS, définir la même variable pour `preview` et `production` avant de
+2. Réautoriser l'intégration GitHub Cloudflare, puis créer le projet Pages
+   comme indiqué ci-dessus. Si l'installation échoue encore, contacter le
+   support Cloudflare en donnant le code d'erreur `8000011`.
+3. En alternative, rétablir le quota Netlify et y redéployer `jeux-ag`;
+   `netlify.toml` configure déjà l'URL publique de l'API pour la compilation
+   Web. Si l'adresse du Worker change, mettre à jour cette valeur.
+4. Dans EAS, définir la même variable pour `preview` et `production` avant de
    lancer les builds mobiles. Cette URL est publique et ne doit contenir aucun
    secret.
 
